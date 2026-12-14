@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using zlSoft.Common;
@@ -61,8 +62,11 @@ namespace zlSoft.Business
                     return BuildErrorResponse(string.IsNullOrEmpty(strMessage) ? "LIS结果查询失败" : strMessage);
                 }
 
-                //2. 羚云结果 -> 三方出参
-                JArray dataArr = BuildData(request, lisData);
+                //2. 按条码号查询检验备注（lcb_yangbenxx.shenhebz）
+                string strRemark = QueryRemark(strBarCode);
+
+                //3. 羚云结果 -> 三方出参
+                JArray dataArr = BuildData(request, lisData, strRemark);
 
                 return BuildResponse(CODE_SUCCESS, "成功", dataArr);
             }
@@ -82,7 +86,7 @@ namespace zlSoft.Business
         /// 羚云 data（报告主体列表）-> 三方 data（每条结果明细一条记录）。
         /// 羚云字段与三方字段的对应关系见各赋值处；取不到的字段留空。
         /// </summary>
-        private static JArray BuildData(JObject request, JArray lisData)
+        private static JArray BuildData(JObject request, JArray lisData, string strRemark)
         {
             JArray arr = new JArray();
 
@@ -144,7 +148,7 @@ namespace zlSoft.Business
                     row["crisis"] = GetStr(jieGuo, "weiJiZT");
 
                     //检查/审核/报告：羚云无"报告医生"，以审核医生、审核时间代替
-                    row["chkDctName"] = GetStr(jieGuo, "jianCeRXM");
+                    row["chkDctName"] = GetStr(report, "jianCeRXM");
                     row["chkTime"] = GetStr(jieGuo, "ceShiSJ");
                     row["auditDctName"] = GetStr(report, "shenHeRXM");
                     row["auditTime"] = GetStr(report, "shenHeSJ");
@@ -152,11 +156,145 @@ namespace zlSoft.Business
                     row["reportTime"] = GetStr(report, "shenHeSJ");
                     row["updateTime"] = GetStr(report, "shenHeSJ");
 
+                    //检验备注（lcb_yangbenxx.shenhebz，按条码号查询，同一批记录共用）
+                    row["remark"] = strRemark ?? "";
+
+                    //报告文件地址（指定项目代码才查 adk_pdfreportfile）
+                    row["fileurl"] = QueryFileUrl(GetStr(report, "jianYanXMDM"), GetStr(report, "tiaoMaHao"));
+
                     arr.Add(row);
                 }
             }
 
             return arr;
+        }
+
+        /// <summary>
+        /// 按条码号查询检验备注（LisRemarkSql：lcb_yangbenxx.shenhebz）。
+        /// 查询失败或未查询到时返回空串，不影响结果返回。
+        /// </summary>
+        private static string QueryRemark(string strBarCode)
+        {
+            try
+            {
+                string strSql = zlConfiguration.GetAppSetting("LisRemarkSql");
+                if (string.IsNullOrEmpty(strSql)) return "";
+
+                string strLisType = zlConfiguration.GetAppSetting("LisType");
+                string strLisConn = zlConfiguration.GetAppSetting("LisConn");
+
+                zlCommand cmdLis = new zlCommand(strLisType, strLisConn, "");
+                try
+                {
+                    cmdLis.SetSQL(strLisType, strSql, strBarCode);
+
+                    zlDataReader drLis = new zlDataReader();
+                    drLis.SetReader(strLisType, cmdLis.ExecuteReader(strLisType));
+
+                    System.Data.Common.DbDataReader rawReader = null;
+                    if (strLisType == "Oracle")
+                        rawReader = drLis.GetOracleDataReader();
+                    else if (strLisType == "SqlServer")
+                        rawReader = drLis.GetSqlDataReader();
+
+                    //同一批样本可能返回多条备注，非空值用"；"连接
+                    StringBuilder sb = new StringBuilder();
+                    while (rawReader != null && rawReader.Read())
+                    {
+                        object v = rawReader.GetValue(0);
+                        if (v == null || v == DBNull.Value) continue;
+
+                        string s = v.ToString().Trim();
+                        if (string.IsNullOrEmpty(s)) continue;
+                        if (sb.Length > 0) sb.Append("；");
+                        sb.Append(s);
+                    }
+                    drLis.Close(strLisType);
+
+                    return sb.ToString();
+                }
+                finally
+                {
+                    try { cmdLis.Close(strLisType); }
+                    catch { }
+                }
+            }
+            catch (Exception ex)
+            {
+                LogHelper.LogInfo("查询检验备注失败，条码号=" + strBarCode + "，错误：" + ex.Message);
+                return "";
+            }
+        }
+
+        /// <summary>
+        /// 查询检验报告文件地址（fileurl）。
+        /// 仅当项目代码在 LisFileItemCodes 配置内时，按样本条码查 LisFileUrlSql
+        /// （adk_pdfreportfile），取 PATH 拼接 LisFileUrlPrefix 前缀返回；
+        /// 未配置、项目不匹配或无文件时返回空串，不影响结果返回。
+        /// </summary>
+        private static string QueryFileUrl(string strItemCode, string strBarCode)
+        {
+            try
+            {
+                string strPrefix = zlConfiguration.GetAppSetting("LisFileUrlPrefix");
+                string strItemCodes = zlConfiguration.GetAppSetting("LisFileItemCodes");
+                string strSql = zlConfiguration.GetAppSetting("LisFileUrlSql");
+                if (string.IsNullOrEmpty(strPrefix) || string.IsNullOrEmpty(strSql) ||
+                    string.IsNullOrEmpty(strItemCodes) || string.IsNullOrEmpty(strBarCode)) return "";
+
+                //仅指定项目代码才返回文件
+                bool blnMatch = false;
+                string[] arrCodes = strItemCodes.Split(new char[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries);
+                foreach (string s in arrCodes)
+                {
+                    if (s.Trim() == (strItemCode ?? "").Trim())
+                    {
+                        blnMatch = true;
+                        break;
+                    }
+                }
+                if (!blnMatch) return "";
+
+                string strLisType = zlConfiguration.GetAppSetting("LisType");
+                string strLisConn = zlConfiguration.GetAppSetting("LisConn");
+
+                zlCommand cmdLis = new zlCommand(strLisType, strLisConn, "");
+                try
+                {
+                    cmdLis.SetSQL(strLisType, strSql, strBarCode);
+
+                    zlDataReader drLis = new zlDataReader();
+                    drLis.SetReader(strLisType, cmdLis.ExecuteReader(strLisType));
+
+                    string strPath = "";
+                    System.Data.Common.DbDataReader rawReader = null;
+                    if (strLisType == "Oracle")
+                        rawReader = drLis.GetOracleDataReader();
+                    else if (strLisType == "SqlServer")
+                        rawReader = drLis.GetSqlDataReader();
+
+                    if (rawReader != null && rawReader.Read())
+                    {
+                        object v = rawReader.GetValue(0);
+                        if (v != null && v != DBNull.Value) strPath = v.ToString().Trim();
+                    }
+                    drLis.Close(strLisType);
+
+                    if (string.IsNullOrEmpty(strPath)) return "";
+                    return strPrefix.TrimEnd('/') + "/" + strPath.Replace('\\', '/');
+                }
+                finally
+                {
+                    try { cmdLis.Close(strLisType); }
+                    catch { }
+                }
+            }
+            catch (Exception ex)
+            {
+                LogHelper.LogInfo("查询检验报告文件失败，条码号=" + strBarCode +
+                                  "，项目代码=" + strItemCode + "，错误：" + ex.Message);
+                return "";
+            }
         }
 
         /// <summary>

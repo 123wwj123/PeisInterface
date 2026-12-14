@@ -56,6 +56,7 @@ namespace zlSoft.Business
                 }
 
                 JObject jobj = JObject.Parse(strOut);
+                LogHelper.LogInfo("生成费用接口返回，登记流水号=" + info.DengJiLsh + "，" + strOut);
                 if (jobj["returnCode"] != null && jobj["returnCode"].Value<string>() == "1")
                 {
                     JToken rd = jobj["returnData"];
@@ -275,7 +276,7 @@ namespace zlSoft.Business
                     d["danJia"] = it.JieSuanJe ?? "";
                     d["jieSuanJe"] = it.JieSuanJe ?? "";
                     d["zhiXingKs"] = zlConfiguration.GetAppSetting("zhiXingKs");
-                    d["zhiXingKsMc"] =  "";
+                    d["zhiXingKsMc"] = "";
                     arr.Add(d);
                 }
             }

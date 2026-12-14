@@ -68,16 +68,16 @@ namespace zlSoft.Business
 
                             bingRenId = existId;
                             jiuZhenKh = data["jiuZhenKh"] != null ? data["jiuZhenKh"].Value<string>() : "";
-
+                            
                             // 已建档 -> 用体检号做新卡号补卡（skip项：如不需要可删除本段）
-                            if (!string.IsNullOrEmpty(info.PhysicalNo))
-                            {
+                            if (!string.IsNullOrEmpty(info.PhysicalNo)) {
                                 jiuZhenKh = info.PhysicalNo;
                                 strUrl = dfHttp + "/menZhenJz/buKa?bingRenId=" + bingRenId +
                                  "&kaiLeiXing=2&xinKaHao=" + info.PhysicalNo +
                                  "&jiuZhenKh=&caoZuoYuan=" + zlConfiguration.GetAppSetting("caoZuoYuan") + "&geRenBh=";
-                                HttpService.Post("", strUrl, token, "POST");
+                                                    HttpService.Post("", strUrl, token, "POST");
                             }
+
                         }
                     }
                 }

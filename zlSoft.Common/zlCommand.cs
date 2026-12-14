@@ -20,14 +20,17 @@ namespace zlSoft.Common
     {
 
         //oracle数据库对象
-        private static OracleCommand ora_cmd = new OracleCommand();
-        private static OracleConnection ora_cn;
-        private static OracleTransaction ora_st;
+        //注意：原为 static，全项目所有 zlCommand 共享同一连接/命令对象，
+        //定时任务与 HTTP 接口并发时会互相覆盖、互相 Close，
+        //导致"必须为此操作打开连接"及串库问题，故改为实例字段（每个实例独立连接）。
+        private OracleCommand ora_cmd = new OracleCommand();
+        private OracleConnection ora_cn;
+        private OracleTransaction ora_st;
 
         //sqlServer数据库对象
-        private static SqlCommand sql_cmd = new SqlCommand();
-        private static SqlConnection sql_cn;
-        private static SqlTransaction sql_st;
+        private SqlCommand sql_cmd = new SqlCommand();
+        private SqlConnection sql_cn;
+        private SqlTransaction sql_st;
 
         #region zlCommand 对象的构造函数
         /// <summary>

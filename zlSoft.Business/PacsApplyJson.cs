@@ -53,6 +53,7 @@ namespace zlSoft.Business
                 var applyItems = new List<JObject>();    // applyType=1 申请
                 var cancelItems = new List<JObject>();   // applyType=2 撤销
                 var dataArr = new JArray();              // 返回给三方的回执（含被过滤项）
+                var failMsgs = new List<string>();       // 失败原因（含被丢弃的项目）
 
                 foreach (JToken token in (JArray)examitems)
                 {
@@ -78,8 +79,10 @@ namespace zlSoft.Business
 
                     if (string.IsNullOrEmpty(strApplyCode))
                     {
+                        //缺少申请单号无法下发PACS，属失败项，必须计入 failMsgs 返回错误
                         LogHelper.LogInfo("PACS申请项目缺少applyCode，体检号=" + strCheckCode +
                                          "，项目编码=" + strExamitemCode);
+                        failMsgs.Add("项目[" + strExamitemCode + "]缺少applyCode，未下发PACS");
                         continue;
                     }
 
@@ -94,7 +97,7 @@ namespace zlSoft.Business
                     }
                 }
 
-                var failMsgs = new List<string>();
+                //var failMsgs = new List<string>();
 
                 #region 申请：按 checkType 分组下发（MODALITY = checkType）
                 var groups = new Dictionary<string, List<JObject>>(StringComparer.OrdinalIgnoreCase);

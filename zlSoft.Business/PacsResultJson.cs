@@ -57,8 +57,8 @@ namespace zlSoft.Business
 
                 //REPORTDT 为字符类型，字符串比较时需补全时间部分，
                 //否则"2026-09-23"会把"2026-09-23 09:00:00"排除掉
-                strStartTime = PadTime(strStartTime, " 00:00:00");
-                strEndTime = PadTime(strEndTime, " 23:59:59");
+                //strStartTime = PadTime(strStartTime, " 00:00:00");
+                //strEndTime = PadTime(strEndTime, " 23:59:59");
 
                 //1. 按体检号 + 检查类型查询 PACS 报告
                 DataTable dt = QueryPacsReport(strCheckCode, strCheckType, strStartTime, strEndTime);
@@ -111,16 +111,17 @@ namespace zlSoft.Business
             try
             {
                 cmdPacs.SetSQL(strPacsType, strSql, strCheckCode, strModality, strStartTime, strEndTime);
+                //cmdPacs.SetSQL(strPacsType, strSql, strCheckCode);
 
-                //记录最终下发的 SQL（占位符已替换为 :PARn，参数值见后面日志），便于排查
-                string strLogSql = strPacsType == "Oracle"
-                    ? cmdPacs.GetCommandText()
-                    : cmdPacs.GetSqlCommand().CommandText;
-                LogHelper.LogInfo("PACS结果查询，体检号=" + strCheckCode +
-                                  "，检查类型=" + strModality +
-                                  "，开始时间=" + strStartTime +
-                                  "，结束时间=" + strEndTime +
-                                  "，SQL=" + strLogSql);
+                ////记录最终下发的 SQL（占位符已替换为 :PARn，参数值见后面日志），便于排查
+                //string strLogSql = strPacsType == "Oracle"
+                //    ? cmdPacs.GetCommandText()
+                //    : cmdPacs.GetSqlCommand().CommandText;
+                //LogHelper.LogInfo("PACS结果查询，体检号=" + strCheckCode +
+                //                  "，检查类型=" + strModality +
+                //                  "，开始时间=" + strStartTime +
+                //                  "，结束时间=" + strEndTime +
+                //                  "，SQL=" + strLogSql);
 
                 zlDataReader drPacs = new zlDataReader();
                 drPacs.SetReader(strPacsType, cmdPacs.ExecuteReader(strPacsType));
@@ -137,9 +138,9 @@ namespace zlSoft.Business
                 }
                 drPacs.Close(strPacsType);
 
-                LogHelper.LogInfo("PACS结果查询完成，体检号=" + strCheckCode +
-                                  "，检查类型=" + strModality +
-                                  "，返回 " + dt.Rows.Count + " 条报告");
+                //LogHelper.LogInfo("PACS结果查询完成，体检号=" + strCheckCode +
+                //                  "，检查类型=" + strModality +
+                //                  "，返回 " + dt.Rows.Count + " 条报告");
             }
             finally
             {

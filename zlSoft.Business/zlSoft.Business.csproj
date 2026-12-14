@@ -94,13 +94,13 @@
     <Compile Include="LisApplyInfo.cs" />
     <Compile Include="LisApplyJson.cs" />
     <Compile Include="LisApplyXml.cs" />
-    <Compile Include="LisResultJson.cs" />
     <Compile Include="LisCancelXml.cs" />
+    <Compile Include="LisResultJson.cs" />
     <Compile Include="PacsApplyInfo.cs" />
     <Compile Include="PacsApplyJson.cs" />
     <Compile Include="PacsApplyXml.cs" />
-    <Compile Include="PacsResultJson.cs" />
     <Compile Include="PacsCancelXml.cs" />
+    <Compile Include="PacsResultJson.cs" />
     <Compile Include="PatientInfo.cs" />
     <Compile Include="PatientRegisterJson.cs" />
     <Compile Include="PatientRegisterXml.cs" />

@@ -227,7 +227,6 @@ namespace zlSoft.Business
                 return null;
             }
         }
-
         /// <summary>组装羚云 revokeShengQingDanBySQD 撤销报文（结构与原 ClsCancelLisApply 一致）</summary>
         private static string BuildCancelJson(LisApplyInfo info, string reqNo)
         {

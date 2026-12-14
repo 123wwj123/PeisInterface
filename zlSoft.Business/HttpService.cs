@@ -22,7 +22,7 @@ namespace zlSoft.Business
             return true;
         }
 
-        public static string Post(string req_data, string url, string strToken,string strType)
+        public static string Post(string req_data, string url, string strToken, string strType)
         {
             System.GC.Collect();//垃圾回收，回收没有正常关闭的http连接
 
@@ -30,7 +30,7 @@ namespace zlSoft.Business
 
 
             byte[] data = Encoding.UTF8.GetBytes(req_data);
-            
+
             HttpWebRequest request = null;
             HttpWebResponse response = null;
 
